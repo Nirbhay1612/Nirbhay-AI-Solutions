@@ -1,45 +1,35 @@
-/* Nirbhay AI Services — small progressive-enhancement script */
-document.addEventListener("DOMContentLoaded", () => {
-  "use strict";
 
-  const year = document.getElementById("currentYear");
-  if (year) year.textContent = new Date().getFullYear();
-
-  const navbar = document.querySelector(".navbar");
-  const updateNavbar = () => {
-    if (navbar) navbar.classList.toggle("scrolled", window.scrollY > 20);
-  };
-  updateNavbar();
-  window.addEventListener("scroll", updateNavbar, { passive: true });
-
-  const form = document.getElementById("inquiryForm");
-  const status = document.getElementById("formStatus");
-  if (!form) return;
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-
-    const data = new FormData(form);
-    const subject = `Project Inquiry — ${data.get("projectType")}`;
-    const body = [
-      `Name: ${data.get("clientName")}`,
-      `Email: ${data.get("clientEmail")}`,
-      `Service: ${data.get("projectType")}`,
-      `Estimated Budget: ${data.get("projectBudget")}`,
-      `Opportunity Type: ${data.get("workType")}`,
-      "",
-      "Project Details:",
-      data.get("projectDetails")
-    ].join("\n");
-
-    const mailto = `mailto:nirbhaytembhurne01@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    if (status) status.textContent = "Opening your email app with the inquiry draft…";
-    window.location.href = mailto;
-  });
-});
+/* =========================================
+   NIRBHAY AI SOLUTIONS
+   Website interactions + EmailJS
+========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
+    "use strict";
+
+    // 1. Dynamic copyright year
+    const year = document.getElementById("currentYear");
+
+    if (year) {
+        year.textContent = new Date().getFullYear();
+    }
+
+    // 2. Navbar scroll effect
+    const navbar = document.querySelector(".navbar");
+
+    const updateNavbar = () => {
+        if (navbar) {
+            navbar.classList.toggle("scrolled", window.scrollY > 20);
+        }
+    };
+
+    updateNavbar();
+
+    window.addEventListener("scroll", updateNavbar, {
+        passive: true
+    });
+
+    // 3. EmailJS enquiry form
     const inquiryForm = document.getElementById("inquiryForm");
     const formStatus = document.getElementById("formStatus");
 
@@ -49,10 +39,20 @@ document.addEventListener("DOMContentLoaded", () => {
         'button[type="submit"]'
     );
 
-    // Replace these with your actual EmailJS IDs
+    // Your EmailJS credentials
     const SERVICE_ID = "service_upm8f0i";
     const TEMPLATE_ID = "template_uv91lq2";
     const PUBLIC_KEY = "dULoAlFcMXCAWiJca";
+
+    // Check EmailJS library
+    if (typeof emailjs === "undefined") {
+        if (formStatus) {
+            formStatus.textContent =
+                "Email service is unavailable. Please try again later.";
+        }
+        console.error("EmailJS library not loaded.");
+        return;
+    }
 
     emailjs.init({
         publicKey: PUBLIC_KEY
@@ -61,16 +61,17 @@ document.addEventListener("DOMContentLoaded", () => {
     inquiryForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        if (!inquiryForm.checkValidity()) {
-            inquiryForm.reportValidity();
-            return;
+        if (!inquiryForm.reportValidity()) return;
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "Sending...";
         }
 
-        submitButton.disabled = true;
-        submitButton.textContent = "Sending...";
-
-        formStatus.textContent = "Sending your enquiry...";
-        formStatus.style.color = "#a78bfa";
+        if (formStatus) {
+            formStatus.textContent = "Sending your enquiry...";
+            formStatus.style.color = "#a78bfa";
+        }
 
         try {
             await emailjs.sendForm(
@@ -79,25 +80,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 inquiryForm
             );
 
-            formStatus.textContent =
-                "Thank you! Your enquiry has been sent successfully.";
-
-            formStatus.style.color = "#66e6ad";
+            if (formStatus) {
+                formStatus.textContent =
+                    "Thank you! Your enquiry has been sent successfully.";
+                formStatus.style.color = "#66e6ad";
+            }
 
             inquiryForm.reset();
 
         } catch (error) {
             console.error("Email sending failed:", error);
 
-            formStatus.textContent =
-                "Sorry, your enquiry could not be sent. Please try again.";
-
-            formStatus.style.color = "#ff7777";
+            if (formStatus) {
+                formStatus.textContent =
+                    "Unable to send your enquiry. Please try again.";
+                formStatus.style.color = "#ff7777";
+            }
 
         } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Submit Enquiry ↗";
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Enquiry ↗";
+            }
         }
     });
 });
-
